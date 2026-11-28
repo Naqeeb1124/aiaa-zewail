@@ -33,3 +33,6 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# local data exports (contain student personal data)
+/exports/
