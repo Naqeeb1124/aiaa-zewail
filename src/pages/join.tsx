@@ -10,6 +10,7 @@ import { doc, getDoc, setDoc, updateDoc, onSnapshot } from 'firebase/firestore';
 import ApplicationForm from '../components/ApplicationForm';
 import MajorPrompt from '../components/MajorPrompt';
 import { useAdmin } from '../hooks/useAdmin';
+import { formatPersonName, parseZewailName } from '../lib/names';
 import { useAffiliation } from '../hooks/useAffiliation';
 import { isAucEmail } from '../lib/majors';
 import { GetServerSideProps } from 'next';
@@ -122,9 +123,18 @@ export default function Join({ initialRecruitmentOpen }: { initialRecruitmentOpe
     if (!user) return;
     const formData = new FormData(e.currentTarget);
     try {
+      // Identity comes from the signed-in account, not the form: the form had
+      // no email field at all, and its read-only name could still be blank if
+      // the profile document had not been written yet on a first sign-in.
+      const profileSnap = await getDoc(doc(db, 'users', user.uid));
+      const profile = profileSnap.exists() ? profileSnap.data() : {};
+      const fromAccount = parseZewailName(user.displayName);
+      const typedName = String(formData.get('name') || '').trim();
+
       await setDoc(doc(db, 'applications', user.uid), {
-        name: formData.get('name'),
-        email: formData.get('email'),
+        name: formatPersonName(typedName || profile.name || fromAccount.fullName),
+        email: user.email || profile.email || '',
+        studentId: profile.studentId || fromAccount.studentId,
         phone: formData.get('phone'),
         major: formData.get('major'),
         year: formData.get('year'),

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { auth, db } from '../lib/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
+import { parseZewailName } from '../lib/names'
 
 interface ApplicationFormProps {
   onSubmit: (e: any) => void;
@@ -27,6 +28,16 @@ export default function ApplicationForm({ onSubmit }: ApplicationFormProps) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
+        // Fill from the Google account first: on a first sign-in the profile
+        // document may not be written yet, and the name field is read-only, so
+        // waiting on it alone left some applications with an empty name.
+        const fromAccount = parseZewailName(user.displayName).fullName
+        setFormData(prev => ({
+          ...prev,
+          name: prev.name || fromAccount,
+          email: prev.email || user.email || '',
+        }))
+
         const fetchUserInfo = async () => {
           const docRef = doc(db, 'users', user.uid)
           const docSnap = await getDoc(docRef)
@@ -34,8 +45,8 @@ export default function ApplicationForm({ onSubmit }: ApplicationFormProps) {
             const userData = docSnap.data()
             setFormData(prev => ({
               ...prev,
-              name: userData.name || user.displayName || '',
-              email: userData.email || user.email || '',
+              name: userData.name || prev.name,
+              email: userData.email || prev.email,
               phone: userData.phone || '',
               major: userData.major || '',
               year: userData.year || '1',
@@ -83,9 +94,13 @@ export default function ApplicationForm({ onSubmit }: ApplicationFormProps) {
             We use this to match you with the right sub-team.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
-            <div className="md:col-span-2">
+            <div>
                 <label className={labelClasses}>Full name</label>
                 <input type="text" name="name" required value={formData.name} readOnly className={inputClasses + " cursor-not-allowed opacity-70"} />
+            </div>
+            <div>
+                <label className={labelClasses}>University email</label>
+                <input type="email" name="email" value={formData.email} readOnly className={inputClasses + " cursor-not-allowed opacity-70"} />
             </div>
             <div>
                 <label className={labelClasses}>Major</label>

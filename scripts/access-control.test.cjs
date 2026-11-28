@@ -469,3 +469,37 @@ test('the rate limit collection has no client access at all', () => {
     assert.ok(block, 'formRateLimits block must exist');
     assert.match(block.replace(/\s+/g, ' '), /allow read, write: if false/);
 });
+
+// --- Name parsing (src/lib/names.ts) ---
+// All names, IDs and emails below are made up.
+
+const { parseZewailName, formatPersonName } = require(path.join(OUT, 'lib', 'names.js'));
+
+test('batch 2026 display names keep the full three-part name and the ID', () => {
+    // Batch 2026 emails look like s-<initial>.<family><last 2 ID digits>@…;
+    // the name and ID still come from the Google display name.
+    const p = parseZewailName('Sara Karim Elmasry 202619907');
+    assert.equal(p.studentId, '202619907');
+    assert.equal(p.fullName, 'Sara Karim Elmasry');
+    assert.equal(p.firstName, 'Sara');
+    assert.equal(p.lastName, 'Karim Elmasry');
+    assert.equal(tier('s-s.elmasry07@zewailcity.edu.eg'), 'zewail');
+});
+
+test('older display name shapes still parse', () => {
+    assert.deepEqual(parseZewailName('Laila Fouad 202599901'),
+        { firstName: 'Laila', lastName: 'Fouad', fullName: 'Laila Fouad', studentId: '202599901' });
+    assert.equal(parseZewailName('Hana Wagdy-202499902').studentId, '202499902');
+    assert.equal(parseZewailName('Hana Wagdy-202499902').fullName, 'Hana Wagdy');
+    assert.equal(parseZewailName(null).fullName, '');
+});
+
+test('name capitalisation is normalised without breaking deliberate casing', () => {
+    assert.equal(formatPersonName('Youssef karim adel'), 'Youssef Karim Adel');
+    assert.equal(formatPersonName('  OMAR   NABIL '), 'Omar Nabil');
+    assert.equal(formatPersonName('tarek el-sayed'), 'Tarek El-Sayed');
+    assert.equal(formatPersonName('Nour-Elhuda Sami'), 'Nour-Elhuda Sami');
+    assert.equal(formatPersonName('Omar AbdelRahman'), 'Omar AbdelRahman');
+    assert.equal(formatPersonName('كريم عادل'), 'كريم عادل');
+    assert.equal(parseZewailName('Mona adel fahmy 202619908').fullName, 'Mona Adel Fahmy');
+});

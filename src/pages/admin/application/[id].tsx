@@ -6,6 +6,7 @@ import Navbar from '../../../components/Navbar'
 import Footer from '../../../components/Footer'
 import AdminGuard from '../../../components/AdminGuard'
 import InterviewScheduler from '../../../components/InterviewScheduler'
+import { formatPersonName } from '../../../lib/names'
 
 export default function ApplicationDetail() {
   const router = useRouter()
@@ -22,18 +23,22 @@ export default function ApplicationDetail() {
             const docSnap = await getDoc(docRef)
             if (docSnap.exists()) {
               const data = docSnap.data();
-              let email = data.email;
-              
-              // Fallback: if email is missing in application, check the users collection
-              if (!email) {
-                  const userRef = doc(db, 'users', id as string);
-                  const userSnap = await getDoc(userRef);
-                  if (userSnap.exists()) {
-                      email = userSnap.data().email;
-                  }
+              let profile: any = {};
+
+              // Older applications were saved without an email (and a few
+              // without a name), so fill the gaps from the applicant's profile.
+              if (!data.email || !data.name || !(data.zcid || data.studentId)) {
+                  const userSnap = await getDoc(doc(db, 'users', id as string));
+                  if (userSnap.exists()) profile = userSnap.data();
               }
-              
-              setApplication({ id: docSnap.id, ...data, email })
+
+              setApplication({
+                id: docSnap.id,
+                ...data,
+                name: formatPersonName(data.name || profile.name || ''),
+                email: data.email || profile.email || '',
+                studentId: data.zcid || data.studentId || profile.studentId || '',
+              })
             }
         } catch (e) {
             console.error(e)

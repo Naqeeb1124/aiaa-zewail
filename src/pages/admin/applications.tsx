@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { db } from '../../lib/firebase'
 import { collection, getDocs, doc, updateDoc } from 'firebase/firestore'
 import AdminGuard from '../../components/AdminGuard'
+import { formatPersonName } from '../../lib/names'
 
 export default function Applications() {
   const [applications, setApplications] = useState<any[]>([])
@@ -13,11 +14,29 @@ export default function Applications() {
 
   const fetchApplications = async () => {
     try {
-      const querySnapshot = await getDocs(collection(db, "applications"));
-      const apps = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const [querySnapshot, usersSnapshot] = await Promise.all([
+        getDocs(collection(db, "applications")),
+        getDocs(collection(db, "users")),
+      ]);
+      const profiles: Record<string, any> = {};
+      usersSnapshot.forEach(d => { profiles[d.id] = d.data(); });
+
+      // Older applications were saved without an email (and a few without a
+      // name), so fill the gaps from the applicant's profile.
+      const apps = querySnapshot.docs.map(d => {
+        const data: any = d.data();
+        const profile = profiles[d.id] || {};
+        return {
+          id: d.id,
+          ...data,
+          name: formatPersonName(data.name || profile.name || ''),
+          email: data.email || profile.email || '',
+          studentId: data.zcid || data.studentId || profile.studentId || '',
+        };
+      });
       // Sort by status (pending first) then name
       apps.sort((a: any, b: any) => {
-        if (a.status === b.status) return a.name.localeCompare(b.name);
+        if (a.status === b.status) return (a.name || '').localeCompare(b.name || '');
         return a.status === 'pending' ? -1 : 1;
       });
       setApplications(apps)
