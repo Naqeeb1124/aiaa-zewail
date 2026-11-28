@@ -6,6 +6,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import { teamMembers } from '../lib/teamData';
+import { SHOW_TEAM_PAGE } from '../lib/config';
 
 /**
  * Team — human-crafted:
@@ -73,6 +74,9 @@ const TeamMemberCard = ({ member }: { member: typeof teamMembers[number] }) => {
 };
 
 export const getServerSideProps: GetServerSideProps = async () => {
+  // Hidden until the full board's photos and bios are in (see config.ts).
+  if (!SHOW_TEAM_PAGE) return { notFound: true };
+
   try {
     const docRef = doc(db, 'recruitment', 'status');
     const docSnap = await getDoc(docRef);

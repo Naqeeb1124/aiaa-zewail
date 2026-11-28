@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useAdmin } from '../hooks/useAdmin';
 import { signOut } from '../lib/auth';
-import { KICKOFF_MODE } from '../lib/config';
+import { KICKOFF_MODE, SHOW_TEAM_PAGE } from '../lib/config';
 import { useContentCheck } from '../hooks/useContentCheck';
 
 /**
@@ -22,7 +22,7 @@ const NAV_LINKS = [
   { href: '/projects', label: 'Projects', id: 'projects' },
   { href: '/opportunities', label: 'Opportunities', id: 'opportunities' },
   { href: '/tools', label: 'Resources' },
-  { href: '/team', label: 'Team' },
+  { href: '/team', label: 'Team', id: 'team' },
   { href: '/join', label: 'Join' },
 ];
 
@@ -43,6 +43,7 @@ export default function Navbar() {
         if (link.id === 'events') return hasEvents;
         if (link.id === 'projects') return hasProjects;
         if (link.id === 'opportunities') return hasOpportunities;
+        if (link.id === 'team') return SHOW_TEAM_PAGE;
         return true;
       });
 

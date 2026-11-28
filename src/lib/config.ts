@@ -1,6 +1,13 @@
 export const KICKOFF_MODE = false;
 
 /**
+ * Team page visibility. Off until the rest of the board has sent photos and
+ * bios: while false, the navbar hides the Team tab and /team returns a 404.
+ * Flip to true to bring both back.
+ */
+export const SHOW_TEAM_PAGE = false;
+
+/**
  * Access tiers.
  *
  * - `zewail`   full member access: applications, interviews, projects, points, badges
